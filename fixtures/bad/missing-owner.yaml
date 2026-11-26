@@ -1,0 +1,7 @@
+kind: storage_bucket
+name: orphan-data
+public_access: false
+encryption:
+  enabled: true
+tags:
+  data_classification: restricted

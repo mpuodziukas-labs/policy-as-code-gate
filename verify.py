@@ -1,0 +1,82 @@
+"""Run conftest verify, then conftest test on every fixture in fixtures/expected.tsv.
+
+Prints one line per check and a final `VERIFY N/N`. Exit 1 on any miss.
+POLICY_DIR (env) overrides the policy directory; mutate.py uses this.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CONFTEST = "/opt/homebrew/bin/conftest"
+POLICY_DIR = os.environ.get("POLICY_DIR", str(ROOT / "policy"))
+FIXTURES = ROOT / "fixtures"
+
+total = 0
+ok = 0
+
+
+def check(name, passed):
+    global total, ok
+    total += 1
+    ok += bool(passed)
+    print(("ok   " if passed else "FAIL ") + name)
+
+
+def run(args):
+    return subprocess.run([CONFTEST, *args], capture_output=True, text=True, cwd=ROOT)
+
+
+def main():
+    v = run(["verify", "-p", POLICY_DIR])
+    last = (v.stdout + v.stderr).strip().splitlines()[-1:] or [""]
+    print(last[0])
+    check("conftest verify", v.returncode == 0)
+
+    rows = []
+    tsv = FIXTURES / "expected.tsv"
+    if tsv.exists():
+        for line in tsv.read_text().splitlines():
+            if line.strip():
+                rel, expect = line.split("\t")
+                rows.append((rel, expect))
+    check(f"fixture list has {len(rows)} rows", len(rows) > 0)
+
+    listed = {rel for rel, _ in rows}
+    on_disk = {
+        str(p.relative_to(FIXTURES))
+        for d in ("good", "bad")
+        for p in (FIXTURES / d).rglob("*")
+        if p.is_file()
+    }
+    for rel in sorted(on_disk):
+        check(f"fixture {rel} is listed", rel in listed)
+    for rel in sorted(listed - on_disk):
+        check(f"listed fixture {rel} exists", False)
+
+    for rel, expect in rows:
+        if rel not in on_disk:
+            continue
+        r = run(["test", "-p", POLICY_DIR, str(FIXTURES / rel), "--output", "json"])
+        try:
+            data = json.loads(r.stdout)
+        except ValueError:
+            check(f"{rel} (unparseable conftest output)", False)
+            continue
+        msgs = [f["msg"] for d in data for f in (d.get("failures") or [])]
+        if expect == "PASS":
+            check(f"{rel} passes", r.returncode == 0 and not msgs)
+        else:
+            check(
+                f"{rel} denied with {expect}",
+                r.returncode != 0 and any(m.startswith(expect + ":") for m in msgs),
+            )
+
+    print(f"VERIFY {ok}/{total}")
+    return 0 if ok == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

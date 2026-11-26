@@ -1,0 +1,1 @@
+{"kind":"model_endpoint","name":"untagged-endpoint","model":"acme-medium-2","public":false,"tags":{"owner":"ml-platform"}}

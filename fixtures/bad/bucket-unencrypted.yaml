@@ -1,0 +1,8 @@
+kind: storage_bucket
+name: plain-logs
+public_access: false
+encryption:
+  enabled: false
+tags:
+  owner: data-platform
+  data_classification: internal

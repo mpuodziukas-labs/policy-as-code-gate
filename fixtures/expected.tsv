@@ -1,0 +1,8 @@
+good/bucket-ok.yaml	PASS
+good/endpoint-ok.json	PASS
+bad/bucket-public.yaml	BUCKET_PUBLIC
+bad/bucket-unencrypted.yaml	BUCKET_UNENCRYPTED
+bad/endpoint-public.json	ENDPOINT_PUBLIC
+bad/model-not-allowed.json	MODEL_NOT_ALLOWED
+bad/missing-owner.yaml	TAG_OWNER_MISSING
+bad/missing-classification.json	TAG_CLASSIFICATION_INVALID
