@@ -6,3 +6,13 @@ bad/endpoint-public.json	ENDPOINT_PUBLIC
 bad/model-not-allowed.json	MODEL_NOT_ALLOWED
 bad/missing-owner.yaml	TAG_OWNER_MISSING
 bad/missing-classification.json	TAG_CLASSIFICATION_INVALID
+bad/empty-object.json	KIND_UNKNOWN
+bad/empty-file.yaml	KIND_UNKNOWN
+bad/typo-kind.json	KIND_UNKNOWN
+bad/unicode-kind.json	KIND_UNKNOWN
+bad/bucket-no-name.json	BUCKET_PUBLIC
+bad/endpoint-no-name.json	ENDPOINT_PUBLIC
+bad/whitespace-owner.json	TAG_OWNER_MISSING
+bad/zero-width-owner.json	TAG_OWNER_MISSING
+bad/malformed.json	ERROR
+bad/malformed.yaml	ERROR

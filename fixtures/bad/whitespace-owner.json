@@ -1,0 +1,1 @@
+{"kind":"storage_bucket","name":"ws-owner","public_access":false,"encryption":{"enabled":true},"tags":{"owner":" \t","data_classification":"internal"}}

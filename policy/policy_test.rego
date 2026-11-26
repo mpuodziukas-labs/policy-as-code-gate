@@ -67,6 +67,39 @@ test_R6_missing_classification_denied if {
 	has_code(deny, "TAG_CLASSIFICATION_INVALID") with input as with_tags(good_bucket, {"owner": "team-a"})
 }
 
+test_R5_whitespace_owner_denied if {
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": " \t", "data_classification": "internal"})
+}
+
+test_R5_zero_width_owner_denied if {
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "​", "data_classification": "internal"})
+}
+
+test_R10_empty_object_denied if {
+	has_code(deny, "KIND_UNKNOWN") with input as {}
+}
+
+test_R10_scalar_denied if {
+	has_code(deny, "KIND_UNKNOWN") with input as "storage_bucket"
+}
+
+test_R10_null_denied if {
+	has_code(deny, "KIND_UNKNOWN") with input as null
+}
+
+test_R10_mistyped_kind_denied if {
+	has_code(deny, "KIND_UNKNOWN") with input as object.union(good_bucket, {"kind": "storage-bucket"})
+}
+
+test_R10_known_kind_not_flagged if {
+	not has_code(deny, "KIND_UNKNOWN") with input as good_bucket
+}
+
+test_R10_missing_name_still_denied if {
+	has_code(deny, "BUCKET_PUBLIC") with input as {"kind": "storage_bucket"}
+	has_code(deny, "TAG_OWNER_MISSING") with input as {"kind": "model_endpoint"}
+}
+
 test_R6_bad_classification_denied if {
 	has_code(deny, "TAG_CLASSIFICATION_INVALID") with input as with_tags(good_endpoint, {"owner": "team-a", "data_classification": "secret-ish"})
 }

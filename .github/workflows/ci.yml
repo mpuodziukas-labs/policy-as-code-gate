@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  verify:
+    name: Policy tests + mutation check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Install conftest (pinned release, sha256 checked)
+        # The checksum is the one published in the release's checksums.txt.
+        run: |
+          set -euo pipefail
+          VERSION=0.71.1
+          SHA256=c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
+          curl -fsSL -o conftest.tar.gz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${VERSION}/conftest_${VERSION}_Linux_x86_64.tar.gz"
+          echo "${SHA256}  conftest.tar.gz" | sha256sum -c -
+          mkdir -p "${RUNNER_TEMP}/bin"
+          tar -xzf conftest.tar.gz -C "${RUNNER_TEMP}/bin" conftest
+          echo "${RUNNER_TEMP}/bin" >> "${GITHUB_PATH}"
+
+      - name: Show conftest version
+        run: conftest --version
+
+      - name: Verify (Rego unit tests, fixtures, hostile inputs)
+        run: python3 verify.py
+
+      - name: Mutation check
+        run: python3 mutate.py
+
+      - name: Install pytest
+        run: pip install pytest
+
+      - name: Run pytest wrapper
+        run: python3 -m pytest tests/ -q

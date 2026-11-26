@@ -5,12 +5,13 @@ POLICY_DIR (env) overrides the policy directory; mutate.py uses this.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CONFTEST = "/opt/homebrew/bin/conftest"
+CONFTEST = shutil.which("conftest") or "/opt/homebrew/bin/conftest"
 POLICY_DIR = os.environ.get("POLICY_DIR", str(ROOT / "policy"))
 FIXTURES = ROOT / "fixtures"
 
@@ -40,8 +41,11 @@ def main():
     if tsv.exists():
         for line in tsv.read_text().splitlines():
             if line.strip():
-                rel, expect = line.split("\t")
-                rows.append((rel, expect))
+                parts = line.split("\t")
+                if len(parts) != 2:
+                    check(f"expected.tsv row is two tab-separated fields: {line!r}", False)
+                    continue
+                rows.append((parts[0], parts[1]))
     check(f"fixture list has {len(rows)} rows", len(rows) > 0)
 
     listed = {rel for rel, _ in rows}
@@ -60,6 +64,13 @@ def main():
         if rel not in on_disk:
             continue
         r = run(["test", "-p", POLICY_DIR, str(FIXTURES / rel), "--output", "json"])
+        if expect == "ERROR":
+            # unparseable input must fail loudly: nonzero exit, a message, no verdict
+            check(
+                f"{rel} errors loudly",
+                r.returncode != 0 and "Error" in r.stderr and not r.stdout.strip(),
+            )
+            continue
         try:
             data = json.loads(r.stdout)
         except ValueError:
@@ -73,6 +84,27 @@ def main():
                 f"{rel} denied with {expect}",
                 r.returncode != 0 and any(m.startswith(expect + ":") for m in msgs),
             )
+
+    # size hostility: a ~6 MB config that is public must still be denied
+    pad = {f"k{i}": "v" * 10 for i in range(300000)}
+    huge = {
+        "kind": "storage_bucket", "name": "huge", "public_access": True,
+        "encryption": {"enabled": True},
+        "tags": {"owner": "x", "data_classification": "internal"}, "pad": pad,
+    }
+    scratch = ROOT / ".tmp"
+    scratch.mkdir(exist_ok=True)
+    big = scratch / "huge.json"
+    big.write_text(json.dumps(huge))
+    r = run(["test", "-p", POLICY_DIR, str(big), "--output", "json"])
+    try:
+        msgs = [f["msg"] for d in json.loads(r.stdout) for f in (d.get("failures") or [])]
+    except ValueError:
+        msgs = []
+    check(
+        "huge (~6 MB) public bucket still denied with BUCKET_PUBLIC",
+        r.returncode != 0 and any(m.startswith("BUCKET_PUBLIC:") for m in msgs),
+    )
 
     print(f"VERIFY {ok}/{total}")
     return 0 if ok == total else 1
