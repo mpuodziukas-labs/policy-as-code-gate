@@ -72,7 +72,7 @@ test_R5_whitespace_owner_denied if {
 }
 
 test_R5_zero_width_owner_denied if {
-	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "​", "data_classification": "internal"})
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "\u200b", "data_classification": "internal"})
 }
 
 test_R10_empty_object_denied if {
@@ -98,6 +98,42 @@ test_R10_known_kind_not_flagged if {
 test_R10_missing_name_still_denied if {
 	has_code(deny, "BUCKET_PUBLIC") with input as {"kind": "storage_bucket"}
 	has_code(deny, "TAG_OWNER_MISSING") with input as {"kind": "model_endpoint"}
+}
+
+test_R4_prefix_lookalike_model_denied if {
+	has_code(deny, "MODEL_NOT_ALLOWED") with input as object.union(good_endpoint, {"model": "acme-evil-9"})
+}
+
+test_R4_second_listed_model_allowed if {
+	not has_code(deny, "MODEL_NOT_ALLOWED") with input as object.union(good_endpoint, {"model": "acme-medium-2"})
+}
+
+test_R6_secret_classification_denied if {
+	has_code(deny, "TAG_CLASSIFICATION_INVALID") with input as with_tags(good_bucket, {"owner": "team-a", "data_classification": "secret"})
+}
+
+test_R6_restricted_classification_allowed if {
+	not has_code(deny, "TAG_CLASSIFICATION_INVALID") with input as with_tags(good_bucket, {"owner": "team-a", "data_classification": "restricted"})
+}
+
+test_R6_public_classification_allowed if {
+	not has_code(deny, "TAG_CLASSIFICATION_INVALID") with input as with_tags(good_bucket, {"owner": "team-a", "data_classification": "public"})
+}
+
+test_R10_unlisted_kind_denied if {
+	has_code(deny, "KIND_UNKNOWN") with input as object.union(good_bucket, {"kind": "k8s_pod"})
+}
+
+test_R5_punctuation_owner_denied if {
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "!!!---", "data_classification": "internal"})
+}
+
+test_R5_symbol_owner_denied if {
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "$+", "data_classification": "internal"})
+}
+
+test_R5_combining_mark_owner_denied if {
+	has_code(deny, "TAG_OWNER_MISSING") with input as with_tags(good_bucket, {"owner": "\u0301", "data_classification": "internal"})
 }
 
 test_R6_bad_classification_denied if {

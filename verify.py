@@ -5,6 +5,7 @@ POLICY_DIR (env) overrides the policy directory; mutate.py uses this.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,7 +35,12 @@ def main():
     v = run(["verify", "-p", POLICY_DIR])
     last = (v.stdout + v.stderr).strip().splitlines()[-1:] or [""]
     print(last[0])
-    check("conftest verify", v.returncode == 0)
+    # zero unit tests must not pass: need a nonzero count and every test passed
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", last[0])
+    check(
+        "conftest verify",
+        v.returncode == 0 and re.search(r"\b([1-9]\d*) tests, \1 passed", plain) is not None,
+    )
 
     rows = []
     tsv = FIXTURES / "expected.tsv"
@@ -85,7 +91,7 @@ def main():
                 r.returncode != 0 and any(m.startswith(expect + ":") for m in msgs),
             )
 
-    # size hostility: a ~6 MB config that is public must still be denied
+    # size hostility: a ~7 MB config that is public must still be denied
     pad = {f"k{i}": "v" * 10 for i in range(300000)}
     huge = {
         "kind": "storage_bucket", "name": "huge", "public_access": True,
@@ -102,7 +108,7 @@ def main():
     except ValueError:
         msgs = []
     check(
-        "huge (~6 MB) public bucket still denied with BUCKET_PUBLIC",
+        "huge (~7 MB) public bucket still denied with BUCKET_PUBLIC",
         r.returncode != 0 and any(m.startswith("BUCKET_PUBLIC:") for m in msgs),
     )
 
