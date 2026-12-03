@@ -1,1 +1,1 @@
-{"kind":"storage_bucket","name":"zw-owner","public_access":false,"encryption":{"enabled":true},"tags":{"owner":"​","data_classification":"internal"}}
+{"kind":"storage_bucket","name":"zw-owner","public_access":false,"encryption":{"enabled":true},"tags":{"owner":"\u200b","data_classification":"internal"}}
