@@ -4,6 +4,10 @@
 |---|---|
 | 2026-11-25 | Initial: six Rego deny rules, unit tests, 8 fixtures, verify.py, mutate.py |
 | 2026-11-25 | Fail closed on empty, mistyped and nameless input (KIND_UNKNOWN), stricter owner check, 10 mutants, hostile fixtures, MIT license, CI, pytest wrapper |
+## 2026-12-13
+
+- ci: hash-locked test dependencies (--require-hashes) and SHA-pinned actions
+
 ## 2026-11-26 | SHA: 83931247 | fix: empty unit run fails verify, 19 mutants, hostile tests
 ## 2026-12-02 | fix: hidden characters in two fixtures written as visible escapes
 ## 2026-12-13 | feat: add make targets and spec for senior bar
