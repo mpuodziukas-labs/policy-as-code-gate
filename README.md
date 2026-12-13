@@ -8,11 +8,21 @@ All configs in this repo are synthetic. Names, owners and models are invented.
 
 Requires `conftest` (it bundles the OPA engine) and Python 3.
 
+Install conftest 0.71.1, the version CI pins. Download the release archive for your platform from
+`https://github.com/open-policy-agent/conftest/releases/tag/v0.71.1`, check it against the
+`checksums.txt` published on that release (CI does this for the Linux x86_64 archive, see
+`.github/workflows/ci.yml`), and put the `conftest` binary on your `PATH`. Then check
+`conftest --version`. For the pytest wrapper only, run
+`python3 -m pip install --require-hashes -r requirements-dev.txt`.
+
+The figures below were measured on a local build that prints `Conftest: dev` and `OPA: 1.19.0`, not
+on 0.71.1. Expect the same lines on 0.71.1; that is the CI result, not a local measurement.
+
 ```
 python3 verify.py
 ```
 
-It runs `conftest verify` on the Rego unit tests, then `conftest test` on every fixture listed in `fixtures/expected.tsv`, then one generated ~7 MB input. It prints `VERIFY N/N` as the last line and exits 1 on any miss. Current result: `VERIFY 39/39`.
+It runs `conftest verify` on the Rego unit tests, then `conftest test` on every fixture listed in `fixtures/expected.tsv`, then one generated ~7 MB input. It prints `VERIFY N/N` as the last line and exits 1 on any miss. Result on the local build, 2026-12-13: `VERIFY 39/39`.
 
 Mutation check:
 
@@ -20,7 +30,7 @@ Mutation check:
 python3 mutate.py
 ```
 
-It copies `policy/` into `.tmp/` (gitignored), confirms the unmodified copy passes, then applies nineteen single-change mutants one at a time (delete a rule, flip a deny to an allow, weaken an equality, widen the model list, drop a tagged kind, widen the owner regex, and others) and confirms verify fails on each. Current result: control `VERIFY 39/39`, last line `mutants killed 19/19`.
+It copies `policy/` into `.tmp/` (gitignored), confirms the unmodified copy passes, then applies nineteen single-change mutants one at a time (delete a rule, flip a deny to an allow, weaken an equality, widen the model list, drop a tagged kind, widen the owner regex, and others) and confirms verify fails on each. Result on the local build, 2026-12-13: control `VERIFY 39/39`, last line `mutants killed 19/19`.
 
 `python3 -m pytest tests/` runs both commands as tests.
 
