@@ -27,3 +27,12 @@ A skeptical reviewer would say: the input schema is invented, so nothing here sh
 - A real config uses a different shape (`kind` spelled differently, nested resources, a list of resources in one file). The fail-closed `KIND_UNKNOWN` rule denies it, which is safe, but a team that sees only denials will loosen the rule to get green and lose the protection. Mitigation: the denial names the cause, and R10 tests keep the loosening visible.
 - A duplicate key or a parser quirk hides a bad value before Rego runs (`public_access: true` then `public_access: false` resolves to `false`). The suite cannot see it. Mitigation: documented under Limitations; a real deployment needs a strict-parse step ahead of the policy.
 - The pinned conftest or OPA version changes rule semantics (the `not input.kind in set` form behaved differently from a helper rule on `{}` here, which is how an empty input first slipped through). A version bump can reopen a fail-open path. Mitigation: CI pins one conftest release by sha256, and the fixtures for empty and mistyped input run on every build.
+
+## Verification steps
+
+| step | command | what it proves |
+|---|---|---|
+| policy and fixtures | `python3 verify.py` | R1 to R7, R9 to R11: every good fixture passes and every bad fixture is denied with its named code, last line `VERIFY N/N` |
+| test suite | `make test` | verify plus the pytest wrapper pass on the working tree and in a fresh clone |
+| mutation pass | `make mutants` | R8: each single-change mutant turns verify red, exit 0 only when all are killed |
+| verdict recompute | `make regen` | no tracked output exists, so a clean clone stays clean after every verdict is recomputed |
