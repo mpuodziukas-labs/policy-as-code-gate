@@ -1,0 +1,5 @@
+kind: storage_bucket
+name: b-numeric-owner
+public_access: false
+encryption: {enabled: true}
+tags: {owner: 4021, data_classification: internal}

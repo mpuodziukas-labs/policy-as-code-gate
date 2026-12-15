@@ -17,3 +17,4 @@
 ## 2026-11-26 | SHA: 83931247 | fix: empty unit run fails verify, 19 mutants, hostile tests
 ## 2026-12-02 | fix: hidden characters in two fixtures written as visible escapes
 ## 2026-12-13 | feat: add make targets and spec for senior bar
+- test: make targets and planted false pass and false fail under examples/ (2026-12-16)
