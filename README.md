@@ -72,6 +72,33 @@ Each file in `fixtures/bad/` breaks one rule and is checked for that rule's code
 - `verify.py`, `mutate.py`: the two commands above
 - `tests/test_gate.py`: pytest wrapper around both
 
+## Trade-offs
+
+- Chose deny-unless-explicitly-safe (`not input.public_access == false`) over matching known-bad values because a missing or mistyped field must not read as a pass; cost: configs in an unfamiliar shape are denied until a rule is written ([0001](docs/decisions/0001-deny-unless-explicitly-safe.md)).
+- Chose a catch-all `KIND_UNKNOWN` over trusting per-kind rules because empty and mistyped input match no rule at all; cost: a kind list to maintain by hand, and an empty top-level array still slips through (see Limitations).
+- Chose to assert the named deny code per fixture, from a listed inventory, over a bare nonzero exit because a wrong rule firing is a defect; cost: two edits per new fixture and expectations written by the policy author ([0002](docs/decisions/0002-assert-the-named-code-not-just-a-nonzero-exit.md)).
+- Chose a letter-or-digit owner check over non-empty or a fixed format because whitespace and zero-width values pass "non-empty"; cost: `"x"` is a valid owner ([0003](docs/decisions/0003-owner-is-a-letter-or-digit-and-mutants-are-hand-picked.md)).
+- Chose 19 hand-written single-change mutants over a mutation tool because each ties to a rule it must break; cost: coverage of those 19 edits only.
+
+## Failure modes
+
+- False pass, a rule deleted or flipped: caught by the mutants "delete BUCKET_PUBLIC rule", "delete KIND_UNKNOWN rule", "delete TAG_OWNER_MISSING rule" and "flip ENDPOINT_PUBLIC deny to allow", each of which must turn `verify.py` red.
+- False pass, an allow-list or vocabulary widened: "add an unvetted model to the allowed list", "model prefix match instead of allowlist", "widen classifications with secret". Caught by the bad fixtures `model-not-allowed.json` and `missing-classification.json` plus the Rego unit tests.
+- False pass, hidden characters in an owner: whitespace, zero-width, punctuation, symbols, combining marks. Caught by `whitespace-owner.json`, `zero-width-owner.json` and the three owner-regex mutants.
+- False pass, an empty test run: `conftest verify` with zero tests. Caught by the nonzero-count check in `verify.py` and `tests/test_gate.py::test_verify_fails_when_unit_tests_are_empty`.
+- False pass that is not caught: an empty top-level array (`tests/test_hostile.py::test_empty_array_is_not_a_pass` is a strict xfail that records it as OPEN) and a duplicate key resolved by the parser before the policy runs.
+- False fail, an over-tight policy: a valid config denied. Caught by `fixtures/good/` and `tests/test_hostile.py::test_valid_variant_passes`.
+- False fail, a parse error reported as a policy verdict: malformed JSON and YAML are expected as `ERROR`, not as a deny code, so a broken input path does not look like a policy decision.
+
+## Prior art
+
+- `open-policy-agent/conftest`: the tool that runs these policies against config files. This repo adds an inventory-driven fixture check and a mutation pass on top of it.
+- `open-policy-agent/opa`: the Rego engine and language, with its own `opa test`. The unit tests here run through `conftest verify`.
+- `bridgecrewio/checkov`: a scanner with a large built-in library of cloud-config checks. This repo is the reverse: seven invented rules over an invented schema, with the evidence that each rule can fail.
+- NIST SP 800-53 Rev. 5 (AC-3, SC-28, CM-6): the control ids in the table are orientation pointers only, not a mapping or a claim.
+
+Decision records are in [docs/decisions](docs/decisions/).
+
 ## Honesty Statement
 
 - Every config, name, owner and model here is synthetic. This is not a production deployment and was never run against a real cloud account, a real Terraform plan or real data.
