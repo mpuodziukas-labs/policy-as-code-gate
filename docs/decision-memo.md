@@ -12,6 +12,21 @@
 
 Whether a storage-bucket or model-endpoint config may merge. The gate answers per file: no deny message means it may merge, any deny message means it may not. All configs in this repo are synthetic and the schema is invented.
 
+### Any deny message holds the config, with no score
+
+There is no tolerance, and a missing or mistyped field counts as a violation, so a config that cannot be read as a clean one does not merge.
+`make regen` ends with `VERIFY 43/43`; `make false-fail` prints `1 failure` for a numeric owner.
+
+### The gate must prove it still catches things
+
+The merge answer is only as good as the policies, so the gate fails when its own checks fall short of N/N. Zero evaluated tests is also a breach, which plain `conftest test` does not catch.
+`make mutants` ends with `mutants killed 20/20`; `make zero-tests` prints `0 tests` and `exit=1`.
+
+### A clean answer misses what the parser drops
+
+The parser keeps the last duplicate key, so the dropped value is never checked, and one author wrote the policies, the fixtures and the 20 mutants. No deny message means the checked rules hold, not that the config is safe.
+`make false-pass` prints `7 tests, 7 passed` and `exit=0` on a config with a duplicate key.
+
 ## Owner role
 
 The policy owner: the role that edits `policy/*.rego` and `fixtures/expected.tsv`. The repo names no person and no team for this role. The resource owner is a different thing: each config carries `tags.owner`, and the gate checks that it holds a letter or digit.
