@@ -1,9 +1,13 @@
 PYTHON ?= python3
 
-.PHONY: test mutants regen unit hostile bad-parse false-pass false-fail
+.PHONY: version test mutants regen unit hostile bad-parse false-pass false-fail
+
+# prints the tool build the numbers below come from
+version:
+	@conftest --version
 
 # what CI runs, minus the mutation pass: conftest verify, every fixture, then the pytest wrapper
-test:
+test: version
 	$(PYTHON) verify.py
 	$(PYTHON) -m pytest tests/ -q -p no:cacheprovider
 
@@ -12,7 +16,7 @@ mutants:
 	$(PYTHON) mutate.py
 
 # no generated file is tracked: recompute every verdict from policy and fixtures and fail on any drift
-regen:
+regen: version
 	$(PYTHON) verify.py
 
 # the Rego unit tests alone; last line is the count

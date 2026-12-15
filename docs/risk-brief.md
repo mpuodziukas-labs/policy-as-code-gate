@@ -1,6 +1,6 @@
 # Risk brief
 
-Scope: a Rego gate over two synthetic config kinds, `storage_bucket` and `model_endpoint`. The schema is invented. All output below was printed by the commands shown, from the repo root, on a local build (`Conftest: dev`, `OPA: 1.19.0`). CI pins conftest 0.71.1; that result is not measured here.
+Scope: a Rego gate over two synthetic config kinds, `storage_bucket` and `model_endpoint`. The schema is invented. All output below was printed by the commands shown, from the repo root. Tool version: `make regen` prints `Conftest: dev` and `OPA: 1.19.0` first (command: `conftest --version`), and every number quoted here was measured on that build. CI pins conftest 0.71.1. That version was not run here, so results on it are a limit, not a measurement.
 
 ## What it does not detect (limits first)
 

@@ -1,5 +1,14 @@
 # Decision memo: may this config ship?
 
+## Limits
+
+- The schema is invented. Nothing here shows the rules work on a real provider format or a real Terraform plan.
+- An empty top-level array is accepted with zero tests run (`make false-pass`).
+- A numeric owner such as `owner: 4021` in YAML is denied (`make false-fail`).
+- A duplicate key is resolved by the parser before the policy runs, so the dropped value is never checked.
+- One author wrote the policies, the fixtures and the 19 mutants. The mutants show the suite notices those 19 changes, not others.
+- Tool version: the figures in this repo were measured on `Conftest: dev`, `OPA: 1.19.0`, printed by `make regen` (first lines of output, from `conftest --version`). CI pins conftest 0.71.1. That version was not run here, so the same figures on it are not measured.
+
 ## Decision
 
 Whether a storage-bucket or model-endpoint config may merge. The gate answers per file: no deny message means it may merge, any deny message means it may not. All configs in this repo are synthetic and the schema is invented.
@@ -29,12 +38,3 @@ make test       # verify plus the pytest wrapper
 ```
 
 Per-control commands are in [control-table.md](control-table.md).
-
-## Limits
-
-- The schema is invented. Nothing here shows the rules work on a real provider format or a real Terraform plan.
-- An empty top-level array is accepted with zero tests run (`make false-pass`).
-- A numeric owner such as `owner: 4021` in YAML is denied (`make false-fail`).
-- A duplicate key is resolved by the parser before the policy runs, so the dropped value is never checked.
-- One author wrote the policies, the fixtures and the 19 mutants. The mutants show the suite notices those 19 changes, not others.
-- The 39/39 and 19/19 figures were measured on a local build (`Conftest: dev`, `OPA: 1.19.0`). CI pins conftest 0.71.1. The result on that build is not measured here.
