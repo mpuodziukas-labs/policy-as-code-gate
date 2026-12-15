@@ -4,6 +4,9 @@
 |---|---|
 | 2026-11-25 | Initial: six Rego deny rules, unit tests, 8 fixtures, verify.py, mutate.py |
 | 2026-11-25 | Fail closed on empty, mistyped and nameless input (KIND_UNKNOWN), stricter owner check, 10 mutants, hostile fixtures, MIT license, CI, pytest wrapper |
+## Unreleased
+- docs: plain wording in README (2026-12-14)
+
 ## 2026-12-13
 
 - docs: pinned conftest install and the build the figures were measured on

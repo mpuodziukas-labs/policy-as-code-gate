@@ -1,6 +1,6 @@
 # policy-as-code-gate
 
-Proves: Rego policies over synthetic infrastructure and AI-deployment configs deny each planted-bad config by name, deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them, and pass the good ones, checked by conftest with unit tests and a nineteen-mutant mutation check.
+Shows: Rego policies over synthetic infrastructure and AI-deployment configs deny each planted-bad config by name, deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them, and pass the good ones, checked by conftest with unit tests and a nineteen-mutant mutation check.
 
 All configs in this repo are synthetic. Names, owners and models are invented.
 
