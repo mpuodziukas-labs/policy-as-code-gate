@@ -14,7 +14,7 @@ Whether a storage-bucket or model-endpoint config may merge. The gate answers pe
 
 ### Any deny message holds the config, with no score
 
-There is no tolerance, and a missing or mistyped field counts as a violation, so a config that cannot be read as a clean one does not merge.
+There is no tolerance. A missing or mistyped field counts as a violation, so a config that cannot be read as a clean one does not merge.
 `make regen` ends with `VERIFY 43/43`; `make false-fail` prints `1 failure` for a numeric owner.
 
 ### The gate must prove it still catches things
@@ -24,7 +24,7 @@ The merge answer is only as good as the policies, so the gate fails when its own
 
 ### A clean answer misses what the parser drops
 
-The parser keeps the last duplicate key, so the dropped value is never checked, and one author wrote the policies, the fixtures and the 20 mutants. No deny message means the checked rules hold, not that the config is safe.
+The parser keeps the last duplicate key, so no rule ever checks the dropped value. One author wrote the policies, the fixtures and the 20 mutants. No deny message means the checked rules hold, not that the config is safe.
 `make false-pass` prints `7 tests, 7 passed` and `exit=0` on a config with a duplicate key.
 
 ## Owner role

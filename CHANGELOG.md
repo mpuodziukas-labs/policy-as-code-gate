@@ -5,6 +5,7 @@
 | 2026-11-25 | Initial: six Rego deny rules, unit tests, 8 fixtures, verify.py, mutate.py |
 | 2026-11-25 | Fail closed on empty, mistyped and nameless input (KIND_UNKNOWN), stricter owner check, 10 mutants, hostile fixtures, MIT license, CI, pytest wrapper |
 ## Unreleased
+- docs: shorter sentences in README, decision memo and risk brief (2026-12-15)
 - docs: decision memo states its supporting arguments (2026-12-15)
 - docs: decision records 0001-0003, trade-offs, failure modes, prior art (2026-12-15)
 - docs: plain wording in README (2026-12-14)

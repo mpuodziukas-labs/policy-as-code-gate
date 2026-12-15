@@ -1,6 +1,6 @@
 # policy-as-code-gate
 
-Shows: Rego policies over synthetic infrastructure and AI-deployment configs deny each planted-bad config by name, deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them, and pass the good ones, checked by conftest with unit tests and a twenty-mutant mutation check.
+Shows: Rego policies over synthetic infrastructure and AI-deployment configs. They deny each planted-bad config by name. They deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them. They pass the good ones. Conftest checks them with unit tests and a twenty-mutant mutation check.
 
 Read this as:
 
@@ -36,9 +36,9 @@ Mutation check:
 python3 mutate.py
 ```
 
-It copies `policy/` into `.tmp/` (gitignored), confirms the unmodified copy passes, then applies twenty single-change mutants one at a time (delete a rule, flip a deny to an allow, weaken an equality, widen the model list, drop a tagged kind, widen the owner regex, and others) and confirms verify fails on each. Result on the local build, 2026-12-16: control `VERIFY 43/43`, last line `mutants killed 20/20`.
+It copies `policy/` into `.tmp/` (gitignored) and confirms the unmodified copy passes. Then it applies twenty single-change mutants one at a time. The mutants delete a rule, flip a deny to an allow, weaken an equality, or widen the model list. Others drop a tagged kind, widen the owner regex, and more. It confirms verify fails on each. Result on the local build, 2026-12-16: control `VERIFY 43/43`, last line `mutants killed 20/20`.
 
-Selftest: `make selftest` is the planted-bug run. It plants each of the twenty bugs in a copy of the policies or of `gate.py`, one at a time, and passes only if verify turns red on every one.
+Selftest: `make selftest` is the planted-bug run. It plants each of the twenty bugs in a copy of the policies or of `gate.py`, one at a time. It passes only if verify turns red on every one.
 
 `python3 -m pytest tests/` runs both commands as tests.
 
@@ -85,22 +85,22 @@ Each file in `fixtures/bad/` breaks one rule and is checked for that rule's code
 
 ## Trade-offs
 
-- Chose deny-unless-explicitly-safe (`not input.public_access == false`) over matching known-bad values because a missing or mistyped field must not read as a pass; cost: configs in an unfamiliar shape are denied until a rule is written ([0001](docs/decisions/0001-deny-unless-explicitly-safe.md)).
-- Chose a catch-all `KIND_UNKNOWN` over trusting per-kind rules because empty and mistyped input match no rule at all; cost: a kind list to maintain by hand, and an empty top-level array needs the `gate.py` zero-tests rule because no policy rule sees it.
-- Chose to assert the named deny code per fixture, from a listed inventory, over a bare nonzero exit because a wrong rule firing is a defect; cost: two edits per new fixture and expectations written by the policy author ([0002](docs/decisions/0002-assert-the-named-code-not-just-a-nonzero-exit.md)).
+- Chose deny-unless-explicitly-safe (`not input.public_access == false`) over matching known-bad values. A missing or mistyped field must not read as a pass. Cost: configs in an unfamiliar shape are denied until a rule is written ([0001](docs/decisions/0001-deny-unless-explicitly-safe.md)).
+- Chose a catch-all `KIND_UNKNOWN` over trusting per-kind rules, because empty and mistyped input match no rule at all. Cost: a kind list to maintain by hand. An empty top-level array also needs the `gate.py` zero-tests rule, because no policy rule sees it.
+- Chose to assert the named deny code per fixture, from a listed inventory, over a bare nonzero exit. A wrong rule firing is a defect. Cost: two edits per new fixture and expectations written by the policy author ([0002](docs/decisions/0002-assert-the-named-code-not-just-a-nonzero-exit.md)).
 - Chose a letter-or-digit owner check over non-empty or a fixed format because whitespace and zero-width values pass "non-empty"; cost: `"x"` is a valid owner ([0003](docs/decisions/0003-owner-is-a-letter-or-digit-and-mutants-are-hand-picked.md)).
 - Chose 20 hand-written single-change mutants over a mutation tool because each ties to a rule it must break; cost: coverage of those 20 edits only.
 
 ## Failure modes
 
-- False pass, a rule deleted or flipped: caught by the mutants "delete BUCKET_PUBLIC rule", "delete KIND_UNKNOWN rule", "delete TAG_OWNER_MISSING rule" and "flip ENDPOINT_PUBLIC deny to allow", each of which must turn `verify.py` red.
+- False pass, a rule deleted or flipped. The mutants "delete BUCKET_PUBLIC rule", "delete KIND_UNKNOWN rule", "delete TAG_OWNER_MISSING rule" and "flip ENDPOINT_PUBLIC deny to allow" catch it. Each must turn `verify.py` red.
 - False pass, an allow-list or vocabulary widened: "add an unvetted model to the allowed list", "model prefix match instead of allowlist", "widen classifications with secret". Caught by the bad fixtures `model-not-allowed.json` and `missing-classification.json` plus the Rego unit tests.
 - False pass, hidden characters in an owner: whitespace, zero-width, punctuation, symbols, combining marks. Caught by `whitespace-owner.json`, `zero-width-owner.json` and the three owner-regex mutants.
 - False pass, an empty test run: `conftest verify` with zero tests. Caught by the nonzero-count check in `verify.py` and `tests/test_gate.py::test_verify_fails_when_unit_tests_are_empty`.
 - False pass, an empty top-level array: zero tests run. Caught by `gate.py` (`GATE FAIL: zero policy tests evaluated`), the fixtures `bad/empty-array.json` and `.yaml`, and the mutant "zero evaluated tests passes". Run `make zero-tests`.
 - False pass that is not caught: a duplicate key resolved by the parser before the policy runs. Run `make false-pass`.
 - False fail, an over-tight policy: a valid config denied. Caught by `fixtures/good/` and `tests/test_hostile.py::test_valid_variant_passes`.
-- False fail, a parse error reported as a policy verdict: malformed JSON and YAML are expected as `ERROR`, not as a deny code, so a broken input path does not look like a policy decision.
+- False fail, a parse error reported as a policy verdict. Malformed JSON and YAML are expected as `ERROR`, not as a deny code. So a broken input path does not look like a policy decision.
 
 ## Prior art
 
@@ -114,9 +114,9 @@ Decision records are in [docs/decisions](docs/decisions/).
 ## Honesty Statement
 
 - Every config, name, owner and model here is synthetic. This is not a production deployment and was never run against a real cloud account, a real Terraform plan or real data.
-- Measured: the 20 fixtures get the verdict listed in `fixtures/expected.tsv`; the Rego unit tests pass; a ~7 MB input is still denied; twenty specific single-change mutants are each caught by the suite.
+- Measured: the 20 fixtures get the verdict listed in `fixtures/expected.tsv`. The Rego unit tests pass. A ~7 MB input is still denied. The suite catches each of twenty specific single-change mutants.
 - The figures above were measured with the local build whose `conftest --version` prints `Conftest: dev` and `OPA: 1.19.0`. CI pins conftest 0.71.1. The result on that pinned build is not measured locally.
-- Not measured: fit with any real provider schema, coverage of resource kinds or fields beyond the seven rules, behavior under conftest versions other than the one CI pins, and whether the allowed-model list or tag vocabulary matches any real organization.
+- Not measured: fit with any real provider schema, and coverage of resource kinds or fields beyond the seven rules. Also not measured: behavior under conftest versions other than the one CI pins, and whether the allowed-model list or tag vocabulary matches any real organization.
 - The control ids in the table are pointers for orientation only. This repo does not claim compliance with any framework.
 
 ## Limitations
