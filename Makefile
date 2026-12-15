@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: version test mutants regen unit hostile bad-parse zero-tests false-pass false-fail
+.PHONY: version test mutants regen unit hostile bad-parse zero-tests false-pass false-fail selftest
 
 # prints the tool build the numbers below come from
 version:
@@ -42,3 +42,7 @@ false-pass:
 # known false fail: a numeric owner id is denied by the owner rule
 false-fail:
 	-python3 gate.py policy examples/false-fail-numeric-owner.yaml; echo "exit=$$?"
+
+# planted-bug run: every mutant must turn verify red
+selftest:
+	$(PYTHON) mutate.py

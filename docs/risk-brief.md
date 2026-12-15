@@ -6,28 +6,47 @@ Scope: a Rego gate over two synthetic config kinds, `storage_bucket` and `model_
 
 - A real provider schema or a real Terraform plan. The rules read an invented shape.
 - Drift between a deployed resource and its declared config, and any rule across two resources.
-- A duplicate key whose first value is the bad one. The parser keeps the last value before the policy runs. Planted check: `public_access: true` then `public_access: false` passes with `7 tests, 7 passed`.
+- A duplicate key whose first value is the bad one. The parser keeps the last value before the policy runs. Planted check, `make false-pass`: `public_access: true` then `public_access: false` passes with `7 tests, 7 passed`.
 - Anything outside the seven rules. A new resource kind is denied as `KIND_UNKNOWN` until a rule is written.
-- Gaps in the mutant set. One author wrote the policies, the fixtures and the 19 mutants.
+- Gaps in the mutant set. One author wrote the policies, the fixtures and the 20 mutants (`make mutants` prints `mutants killed 20/20`).
 
 Two gaps are reproduced below, one false pass and one false fail.
 
-## False pass: an empty top-level array
+## False pass: a duplicate key
 
-An input the gate accepts but should not. A file holding `[]` has zero documents, so no rule runs and conftest exits 0.
+An input the gate accepts but should not. The file sets `public_access: true`, then `public_access: false`. The parser keeps the last value, so the policy sees a clean document.
 
 ```
 make false-pass
 ```
 
-Input: `examples/false-pass-empty-array.json`. Output:
+Input: `examples/false-pass-duplicate-key.json`. Output:
 
 ```
-0 tests, 0 passed, 0 warnings, 0 failures, 0 exceptions
+7 tests, 7 passed, 0 warnings, 0 failures, 0 exceptions
 exit=0
 ```
 
-The repo records it as OPEN: `tests/test_hostile.py::test_empty_array_is_not_a_pass` is a strict xfail. Mitigation in the README: reject empty arrays in a pre-step.
+Not closed. The gate cannot see a value the parser dropped. A real deployment needs a strict-parse step ahead of the policy.
+
+## Closed gap: zero evaluated tests
+
+An empty top-level array holds no documents, so conftest runs nothing and exits 0. This was the earlier documented false pass. `gate.py` now fails it.
+
+```
+make zero-tests
+```
+
+Input: `examples/false-pass-empty-array.json`. Output:
+
+```
+GATE FAIL: zero policy tests evaluated for false-pass-empty-array.json
+
+0 tests, 0 passed, 0 warnings, 0 failures, 0 exceptions
+exit=1
+```
+
+The test came first: `tests/test_zero_tests.py` failed before `gate.py` existed. The mutant "zero evaluated tests passes" turns verify red (`make mutants`: `mutants killed 20/20`). Plain `conftest test` on its own still accepts the empty array. Only runs through `gate.py` fail.
 
 ## False fail: a numeric owner
 
@@ -54,13 +73,15 @@ The owner is present and non-empty, yet the message says it is missing. `SPEC.md
 |---|---|---|
 | public bucket or endpoint, unencrypted bucket, unlisted model | named deny codes per fixture | `make regen` |
 | empty, mistyped or scalar input read as a pass | `KIND_UNKNOWN` plus hostile cases | `make hostile` |
+| no document, so zero policy tests ran | `gate.py` zero-tests rule | `make zero-tests` |
 | unparseable file read as a pass | expected outcome `ERROR` | `make bad-parse` |
-| a rule deleted or weakened | 19 single-change mutants | `make mutants` |
+| a rule deleted or weakened | 20 single-change mutants | `make mutants` |
 | zero unit tests read as a pass | nonzero-count check in `verify.py` | `make unit` |
 
 ## Residual risk
 
-- Open: the empty array (false pass above) and the duplicate key.
+- Open: the duplicate key (false pass above).
+- Open: plain `conftest test` without `gate.py` still accepts an empty array.
 - Open: the numeric owner (false fail above) blocks a valid config until the value is quoted.
 - Unmeasured: behaviour on conftest 0.71.1 from this machine, and fit with any real organization's model list and tag vocabulary.
 - Human step: someone must choose the allowed models and tag values. The gate checks the list, not whether the list is right.
