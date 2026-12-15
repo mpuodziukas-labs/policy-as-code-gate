@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: version test mutants regen unit hostile bad-parse false-pass false-fail
+.PHONY: version test mutants regen unit hostile bad-parse zero-tests false-pass false-fail
 
 # prints the tool build the numbers below come from
 version:
@@ -31,10 +31,14 @@ hostile:
 bad-parse:
 	-conftest test --no-color -p policy fixtures/bad/malformed.json; echo "exit=$$?"
 
-# known false pass: an empty top-level array is accepted with zero tests run
+# an empty top-level array runs zero tests; the gate must fail it
+zero-tests:
+	-python3 gate.py policy examples/false-pass-empty-array.json; echo "exit=$$?"
+
+# known false pass: the parser keeps the last duplicate key, so the gate sees a clean document
 false-pass:
-	-conftest test --no-color -p policy examples/false-pass-empty-array.json; echo "exit=$$?"
+	-python3 gate.py policy examples/false-pass-duplicate-key.json; echo "exit=$$?"
 
 # known false fail: a numeric owner id is denied by the owner rule
 false-fail:
-	-conftest test --no-color -p policy examples/false-fail-numeric-owner.yaml; echo "exit=$$?"
+	-python3 gate.py policy examples/false-fail-numeric-owner.yaml; echo "exit=$$?"

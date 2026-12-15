@@ -53,11 +53,14 @@ MUTANTS = [
      "[\\p{L}\\p{N}]", "[\\p{L}\\p{N}\\p{S}]"),
     ("owner regex accepts combining marks", "tags.rego",
      "[\\p{L}\\p{N}]", "[\\p{L}\\p{N}\\p{M}]"),
+    ("zero evaluated tests passes", "gate.py", "if n == 0:", "if False:"),
 ]
 
 
-def verify(policy_dir):
+def verify(policy_dir, gate_py=None):
     env = dict(os.environ, POLICY_DIR=str(policy_dir))
+    if gate_py:
+        env["GATE_PY"] = str(gate_py)
     r = subprocess.run(
         [sys.executable, "-I", str(ROOT / "verify.py")],
         capture_output=True, text=True, env=env,
@@ -95,12 +98,15 @@ def main():
     for i, (name, fname, old, new) in enumerate(MUTANTS):
         mdir = WORK / f"mutant-{i:02d}"
         shutil.copytree(ROOT / "policy", mdir, dirs_exist_ok=True)
+        if fname == "gate.py":
+            # a code mutant: copy the wrapper next to the policy copy and point verify at it
+            shutil.copy(ROOT / "gate.py", mdir / "gate.py")
         mutated = apply(mdir / fname, old, new)
         if mutated is None:
             print(f"MUTATION FAIL: could not isolate mutant '{name}'")
             return 1
         (mdir / fname).write_text(mutated)
-        mrc, mline = verify(mdir)
+        mrc, mline = verify(mdir, mdir / "gate.py" if fname == "gate.py" else None)
         dead = mrc != 0
         killed += dead
         print(f"{'killed  ' if dead else 'SURVIVED'} {name}: rc={mrc} {mline}")

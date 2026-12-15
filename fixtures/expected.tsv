@@ -16,3 +16,5 @@ bad/whitespace-owner.json	TAG_OWNER_MISSING
 bad/zero-width-owner.json	TAG_OWNER_MISSING
 bad/malformed.json	ERROR
 bad/malformed.yaml	ERROR
+bad/empty-array.json	ZERO_TESTS
+bad/empty-array.yaml	ZERO_TESTS

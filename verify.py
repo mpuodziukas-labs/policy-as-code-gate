@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 CONFTEST = shutil.which("conftest") or "/opt/homebrew/bin/conftest"
 POLICY_DIR = os.environ.get("POLICY_DIR", str(ROOT / "policy"))
 FIXTURES = ROOT / "fixtures"
+GATE = os.environ.get("GATE_PY", str(ROOT / "gate.py"))
 
 total = 0
 ok = 0
@@ -29,6 +30,11 @@ def check(name, passed):
 
 def run(args):
     return subprocess.run([CONFTEST, *args], capture_output=True, text=True, cwd=ROOT)
+
+
+def gate(path):
+    return subprocess.run([sys.executable, "-I", GATE, POLICY_DIR, str(path), "--json"],
+                          capture_output=True, text=True, cwd=ROOT)
 
 
 def main():
@@ -69,12 +75,19 @@ def main():
     for rel, expect in rows:
         if rel not in on_disk:
             continue
-        r = run(["test", "-p", POLICY_DIR, str(FIXTURES / rel), "--output", "json"])
+        r = gate(FIXTURES / rel)
         if expect == "ERROR":
             # unparseable input must fail loudly: nonzero exit, a message, no verdict
             check(
                 f"{rel} errors loudly",
                 r.returncode != 0 and "Error" in r.stderr and not r.stdout.strip(),
+            )
+            continue
+        if expect == "ZERO_TESTS":
+            # an input with no documents must fail the gate with the zero-tests line
+            check(
+                f"{rel} fails with zero tests evaluated",
+                r.returncode == 1 and "GATE FAIL: zero policy tests evaluated" in r.stderr,
             )
             continue
         try:
@@ -102,7 +115,7 @@ def main():
     scratch.mkdir(exist_ok=True)
     big = scratch / "huge.json"
     big.write_text(json.dumps(huge))
-    r = run(["test", "-p", POLICY_DIR, str(big), "--output", "json"])
+    r = gate(big)
     try:
         msgs = [f["msg"] for d in json.loads(r.stdout) for f in (d.get("failures") or [])]
     except ValueError:

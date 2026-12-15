@@ -155,12 +155,6 @@ def test_unparseable_errors_loudly(tmp_path, name, body):
     assert check(ROOT / "policy", tmp_path, name, body, "ERROR")
 
 
-@pytest.mark.xfail(strict=True, reason="OPEN: an empty top-level array yields zero documents, so conftest exits 0 with no verdict")
-@pytest.mark.parametrize("name,body", [("empty_array.json", b"[]"), ("empty_array.yaml", b"[]\n")])
-def test_empty_array_is_not_a_pass(tmp_path, name, body):
-    assert check(ROOT / "policy", tmp_path, name, body, "KIND_UNKNOWN")
-
-
 # (name, policy file, old text, new text, discriminating input name, body, expected on the real policy)
 EXTRA_MUTANTS = [
     ("prefix match instead of allowlist", "model_endpoint.rego", "input.model in allowed_models",

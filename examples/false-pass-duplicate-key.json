@@ -1,0 +1,1 @@
+{"kind":"storage_bucket","name":"dup","public_access":true,"public_access":false,"encryption":{"enabled":true},"tags":{"owner":"a","data_classification":"internal"}}

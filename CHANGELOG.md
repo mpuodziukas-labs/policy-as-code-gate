@@ -20,3 +20,4 @@
 - test: make targets and planted false pass and false fail under examples/ (2026-12-16)
 - docs: decision memo, risk brief, control table, read-this-as block (2026-12-16)
 - docs: print tool version in make test and regen, state it in docs, limits first (2026-12-16)
+- fix: zero evaluated tests fails the gate, gate.py wrapper, mutant 20 (2026-12-16)
