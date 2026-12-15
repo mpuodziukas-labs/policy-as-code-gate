@@ -2,6 +2,12 @@
 
 Shows: Rego policies over synthetic infrastructure and AI-deployment configs deny each planted-bad config by name, deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them, and pass the good ones, checked by conftest with unit tests and a nineteen-mutant mutation check.
 
+Read this as:
+
+- Engineer: [control table](docs/control-table.md), every command is a make target.
+- Analyst: [risk brief](docs/risk-brief.md), what is and is not detected, with output.
+- Auditor: [decision memo](docs/decision-memo.md), one page: decision, owner role, threshold, action, evidence.
+
 All configs in this repo are synthetic. Names, owners and models are invented.
 
 ## Quickstart

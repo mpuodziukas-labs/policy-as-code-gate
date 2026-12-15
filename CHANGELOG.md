@@ -18,3 +18,4 @@
 ## 2026-12-02 | fix: hidden characters in two fixtures written as visible escapes
 ## 2026-12-13 | feat: add make targets and spec for senior bar
 - test: make targets and planted false pass and false fail under examples/ (2026-12-16)
+- docs: decision memo, risk brief, control table, read-this-as block (2026-12-16)
