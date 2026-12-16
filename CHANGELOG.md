@@ -4,6 +4,10 @@
 |---|---|
 | 2026-11-25 | Initial: six Rego deny rules, unit tests, 8 fixtures, verify.py, mutate.py |
 | 2026-11-25 | Fail closed on empty, mistyped and nameless input (KIND_UNKNOWN), stricter owner check, 10 mutants, hostile fixtures, MIT license, CI, pytest wrapper |
+## 2026-12-16
+
+- docs: first-screen if/then block, control map with OSCAL file, plainer README prose
+
 ## Unreleased
 - fix: gate.py rejects a repeated key in JSON and YAML before conftest runs (2026-12-15)
 - docs: first screen shows the gate holding planted cases (2026-12-15)

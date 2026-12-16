@@ -2,7 +2,7 @@
 
 Shows: Rego policies over synthetic infrastructure and AI-deployment configs. They deny each planted-bad config by name. They deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them. They pass the good ones. Conftest checks them with unit tests and a twenty-mutant mutation check.
 
-<!-- if-then:begin sha=eae02f46 -->
+<!-- if-then:begin sha=2274fd41 -->
 Deny a model-endpoint config that uses a model outside the allowed list
 
 | if | then | expect |
@@ -16,7 +16,7 @@ FAIL - fixtures/bad/model-not-allowed.json - main - MODEL_NOT_ALLOWED: endpoint 
 
 | caught | limit |
 |---|---|
-| MODEL_NOT_ALLOWED: endpoint shadow-model uses a model outside the allowed list, 1 failure in 7 tests | plain `conftest test` without `gate.py` still passes a duplicate key whose first value is the bad one |
+| MODEL_NOT_ALLOWED: endpoint shadow-model uses a model outside the allowed list, 1 failure in 7 tests | plain conftest test, run without gate.py, still passes a duplicate key whose first value is the bad one |
 
 Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
 <!-- if-then:end -->

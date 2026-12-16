@@ -1,0 +1,4 @@
+framework	control_id	gate	title
+NIST-800-53r5	CM-6	verify	Configuration Settings
+NIST-AI-RMF	GOVERN 6.1	verify	Third-party software and data risks
+NIST-800-53r5	SA-11	unit	Developer Testing and Evaluation
