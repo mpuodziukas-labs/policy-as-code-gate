@@ -3,7 +3,7 @@
 ## Limits
 
 - The schema is invented. Nothing here shows the rules work on a real provider format or a real Terraform plan.
-- A duplicate key is resolved by the parser before the policy runs, so the dropped value is never checked. Planted case: `make false-pass`.
+- A duplicate key is resolved by the parser before the policy runs. `gate.py` rejects it (`make false-pass` exits 1); plain `conftest test` does not, and the YAML check needs PyYAML.
 - A numeric owner such as `owner: 4021` in YAML is denied (`make false-fail`).
 - One author wrote the policies, the fixtures and the 20 mutants. The mutants show the suite notices those 20 changes, not others.
 - Tool version: the figures in this repo were measured on `Conftest: dev`, `OPA: 1.19.0`, printed by `make regen` (first lines of output, from `conftest --version`). CI pins conftest 0.71.1. That version was not run here, so the same figures on it are not measured.
@@ -24,8 +24,8 @@ The merge answer is only as good as the policies, so the gate fails when its own
 
 ### A clean answer misses what the parser drops
 
-The parser keeps the last duplicate key, so no rule ever checks the dropped value. One author wrote the policies, the fixtures and the 20 mutants. No deny message means the checked rules hold, not that the config is safe.
-`make false-pass` prints `7 tests, 7 passed` and `exit=0` on a config with a duplicate key.
+The parser keeps the last duplicate key, so no rule checks the dropped value; `gate.py` rejects the repeat first, plain conftest does not. One author wrote the policies, the fixtures and the 20 mutants. No deny message means the checked rules hold, not that the config is safe.
+`make false-pass` prints `GATE FAIL: duplicate key` and `exit=1` on a config with a duplicate key.
 
 ## Owner role
 

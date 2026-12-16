@@ -6,15 +6,15 @@ Scope: a Rego gate over two synthetic config kinds, `storage_bucket` and `model_
 
 - A real provider schema or a real Terraform plan. The rules read an invented shape.
 - Drift between a deployed resource and its declared config, and any rule across two resources.
-- A duplicate key whose first value is the bad one. The parser keeps the last value before the policy runs. Planted check, `make false-pass`: `public_access: true` then `public_access: false` passes with `7 tests, 7 passed`.
+- Plain `conftest test` without `gate.py` on a duplicate key whose first value is the bad one. The parser keeps the last value before the policy runs. `gate.py` rejects it (`make false-pass`); the YAML check needs PyYAML.
 - Anything outside the seven rules. A new resource kind is denied as `KIND_UNKNOWN` until a rule is written.
 - Gaps in the mutant set. One author wrote the policies, the fixtures and the 20 mutants (`make mutants` prints `mutants killed 20/20`).
 
-Two gaps are reproduced below, one false pass and one false fail.
+Two cases are reproduced below, one closed false pass and one open false fail.
 
-## False pass: a duplicate key
+## Closed gap: a duplicate key
 
-An input the gate accepts but should not. The file sets `public_access: true`, then `public_access: false`. The parser keeps the last value, so the policy sees a clean document.
+An input plain conftest accepts but should not. The file sets `public_access: true`, then `public_access: false`. The parser keeps the last value, so the policy sees a clean document. `gate.py` rejects the file first.
 
 ```
 make false-pass
@@ -23,11 +23,11 @@ make false-pass
 Input: `examples/false-pass-duplicate-key.json`. Output:
 
 ```
-7 tests, 7 passed, 0 warnings, 0 failures, 0 exceptions
-exit=0
+GATE FAIL: duplicate key 'public_access' in false-pass-duplicate-key.json
+exit=1
 ```
 
-Not closed. The gate cannot see a value the parser dropped. A real deployment needs a strict-parse step ahead of the policy.
+Closed for `gate.py` on JSON, and on YAML when PyYAML is installed. Plain `conftest test` still passes it.
 
 ## Closed gap: zero evaluated tests
 
@@ -80,7 +80,7 @@ The owner is present and non-empty, yet the message says it is missing. `SPEC.md
 
 ## Residual risk
 
-- Open: the duplicate key (false pass above).
+- Open: plain `conftest test` without `gate.py` still accepts a duplicate key.
 - Open: plain `conftest test` without `gate.py` still accepts an empty array.
 - Open: the numeric owner (false fail above) blocks a valid config until the value is quoted.
 - Unmeasured: behaviour on conftest 0.71.1 from this machine, and fit with any real organization's model list and tag vocabulary.

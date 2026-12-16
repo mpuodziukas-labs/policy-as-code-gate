@@ -4,6 +4,9 @@ usage: gate.py POLICY_DIR FILE [--json]
 An empty top-level array holds no documents, so conftest runs nothing and exits 0.
 This wrapper exits 1 with `GATE FAIL: zero policy tests evaluated` in that case,
 and in any case where conftest exits 0 but its JSON cannot be read.
+A JSON or YAML file that repeats a key in one mapping is rejected before conftest runs
+(`GATE FAIL: duplicate key`), because the parser would keep only the last value.
+YAML needs PyYAML; without it the gate prints a warning and skips the YAML check.
 Otherwise it passes conftest's output and exit code through.
 """
 import json
@@ -11,6 +14,11 @@ import os
 import shutil
 import subprocess
 import sys
+
+try:
+    import yaml
+except ImportError:
+    yaml = None
 
 CONFTEST = shutil.which("conftest") or "/opt/homebrew/bin/conftest"
 
@@ -20,6 +28,47 @@ def evaluated(entries):
                + len(e.get("exceptions") or []) for e in entries)
 
 
+def _pairs(pairs):
+    seen = set()
+    for k, _ in pairs:
+        if k in seen:
+            raise ValueError(f"duplicate key {k!r}")
+        seen.add(k)
+    return dict(pairs)
+
+
+def duplicate_key(path):
+    """Return a message naming the first repeated key, or None."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (OSError, UnicodeDecodeError):
+        return None
+    ext = os.path.splitext(path)[1].lower()
+    try:
+        if ext == ".json":
+            json.loads(text, object_pairs_hook=_pairs)
+        elif ext in (".yaml", ".yml"):
+            if yaml is None:
+                print("GATE WARN: PyYAML missing, duplicate-key check skipped for YAML", file=sys.stderr)
+                return None
+
+            class Strict(yaml.SafeLoader):
+                pass
+
+            def mapping(loader, node):
+                _pairs([(loader.construct_object(k, deep=True), None) for k, _ in node.value])
+                return loader.construct_mapping(node)
+
+            Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
+            list(yaml.load_all(text, Loader=Strict))
+    except ValueError as e:
+        if str(e).startswith("duplicate key"):
+            return str(e)
+    except Exception:
+        return None
+    return None
+
+
 def main(argv):
     as_json = "--json" in argv
     args = [a for a in argv if a != "--json"]
@@ -27,6 +76,10 @@ def main(argv):
         print("usage: gate.py POLICY_DIR FILE [--json]", file=sys.stderr)
         return 2
     policy, path = args
+    dup = duplicate_key(path)
+    if dup:
+        print(f"GATE FAIL: {dup} in {os.path.basename(path)}", file=sys.stderr)
+        return 1
     base = [CONFTEST, "test", "--no-color", "-p", policy, path]
     j = subprocess.run(base + ["--output", "json"], capture_output=True, text=True)
     if as_json:

@@ -16,7 +16,7 @@ FAIL - fixtures/bad/model-not-allowed.json - main - MODEL_NOT_ALLOWED: endpoint 
 
 | caught | limit |
 |---|---|
-| MODEL_NOT_ALLOWED: endpoint shadow-model uses a model outside the allowed list, 1 failure in 7 tests | a duplicate key whose first value is the bad one passes, because the parser keeps the last value |
+| MODEL_NOT_ALLOWED: endpoint shadow-model uses a model outside the allowed list, 1 failure in 7 tests | plain `conftest test` without `gate.py` still passes a duplicate key whose first value is the bad one |
 
 Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
 <!-- if-then:end -->
@@ -117,7 +117,7 @@ Each file in `fixtures/bad/` breaks one rule and is checked for that rule's code
 - False pass, hidden characters in an owner: whitespace, zero-width, punctuation, symbols, combining marks. Caught by `whitespace-owner.json`, `zero-width-owner.json` and the three owner-regex mutants.
 - False pass, an empty test run: `conftest verify` with zero tests. Caught by the nonzero-count check in `verify.py` and `tests/test_gate.py::test_verify_fails_when_unit_tests_are_empty`.
 - False pass, an empty top-level array: zero tests run. Caught by `gate.py` (`GATE FAIL: zero policy tests evaluated`), the fixtures `bad/empty-array.json` and `.yaml`, and the mutant "zero evaluated tests passes". Run `make zero-tests`.
-- False pass that is not caught: a duplicate key resolved by the parser before the policy runs. Run `make false-pass`.
+- False pass, a duplicate key: the parser keeps the last value before the policy runs. Caught by `gate.py` (`GATE FAIL: duplicate key`) for JSON and, with PyYAML installed, YAML. Run `make false-pass`.
 - False fail, an over-tight policy: a valid config denied. Caught by `fixtures/good/` and `tests/test_hostile.py::test_valid_variant_passes`.
 - False fail, a parse error reported as a policy verdict. Malformed JSON and YAML are expected as `ERROR`, not as a deny code. So a broken input path does not look like a policy decision.
 
@@ -144,5 +144,5 @@ Decision records are in [docs/decisions](docs/decisions/).
 - Seven rules over two resource kinds. No Terraform plan parsing, no network or IAM rules.
 - A file whose top level is an empty array holds no documents; plain `conftest test` exits 0 with no verdict. Run files through `gate.py`, which fails that case. Plain `conftest test` on its own still passes it.
 - The mutation check applies twenty hand-picked changes. It shows the suite notices those changes, not that every possible change is covered.
-- A JSON or YAML file that repeats a key (`public_access: true` then `public_access: false`) is resolved by the parser, last value wins, before any policy runs. The policies cannot see the dropped value.
+- A JSON or YAML file that repeats a key (`public_access: true` then `public_access: false`) is resolved by the parser, last value wins, before any policy runs. `gate.py` rejects it; plain `conftest test` does not, and the YAML check needs PyYAML.
 - The owner check requires a letter or digit. It does not check that the owner is a real team.

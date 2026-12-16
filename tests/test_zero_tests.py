@@ -32,6 +32,24 @@ def test_bad_fixture_still_denied():
     assert r.returncode == 1 and "BUCKET_PUBLIC" in r.stdout
 
 
-def test_duplicate_key_is_the_documented_false_pass():
+def test_duplicate_key_json_is_rejected_before_parse():
     r = gate(ROOT / "examples/false-pass-duplicate-key.json")
-    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert r.returncode == 1, (r.stdout, r.stderr)
+    assert "GATE FAIL: duplicate key" in r.stderr and "public_access" in r.stderr
+
+
+def test_nested_duplicate_key_json_is_rejected(tmp_path):
+    p = tmp_path / "n.json"
+    p.write_text('{"kind":"storage_bucket","name":"n","public_access":false,'
+                 '"encryption":{"enabled":false,"enabled":true},"tags":{"owner":"a","data_classification":"internal"}}')
+    r = gate(p)
+    assert r.returncode == 1 and "GATE FAIL: duplicate key" in r.stderr, (r.stdout, r.stderr)
+
+
+def test_duplicate_key_yaml_is_rejected(tmp_path):
+    pytest.importorskip("yaml")
+    p = tmp_path / "d.yaml"
+    p.write_text("kind: storage_bucket\nname: d\npublic_access: true\npublic_access: false\n"
+                 "encryption:\n  enabled: true\ntags:\n  owner: a\n  data_classification: internal\n")
+    r = gate(p)
+    assert r.returncode == 1 and "GATE FAIL: duplicate key" in r.stderr, (r.stdout, r.stderr)

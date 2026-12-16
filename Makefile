@@ -35,7 +35,7 @@ bad-parse:
 zero-tests:
 	-python3 gate.py policy examples/false-pass-empty-array.json; echo "exit=$$?"
 
-# known false pass: the parser keeps the last duplicate key, so the gate sees a clean document
+# closed false pass: a repeated key is rejected by gate.py before conftest runs (exit 1)
 false-pass:
 	-python3 gate.py policy examples/false-pass-duplicate-key.json; echo "exit=$$?"
 
