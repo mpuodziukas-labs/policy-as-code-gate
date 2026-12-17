@@ -1,5 +1,15 @@
 # policy-as-code-gate
 
+[![CI](https://github.com/mpuodziukas-labs/policy-as-code-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/mpuodziukas-labs/policy-as-code-gate/actions/workflows/ci.yml)
+
+Check the gate against one planted-pass and one planted-fail fixture (needs `conftest` on PATH):
+
+```
+python3 gate.py --selftest
+```
+
+Built with AI coding agents that I directed. I set the design and reviewed every change.
+
 Shows: Rego policies over synthetic infrastructure and AI-deployment configs. They deny each planted-bad config by name. They deny empty-file, empty-object, mistyped and unparseable inputs instead of passing them. They pass the good ones. Conftest checks them with unit tests and a twenty-mutant mutation check.
 
 <!-- if-then:begin sha=2274fd41 -->
@@ -145,4 +155,5 @@ Decision records are in [docs/decisions](docs/decisions/).
 - A file whose top level is an empty array holds no documents; plain `conftest test` exits 0 with no verdict. Run files through `gate.py`, which fails that case. Plain `conftest test` on its own still passes it.
 - The mutation check applies twenty hand-picked changes. It shows the suite notices those changes, not that every possible change is covered.
 - A JSON or YAML file that repeats a key (`public_access: true` then `public_access: false`) is resolved by the parser, last value wins, before any policy runs. `gate.py` rejects it; plain `conftest test` does not, and the YAML check needs PyYAML.
+- `gate.py --selftest` runs one passing and one failing fixture. It shows the wrapper still passes and denies those two cases, not that every rule works; the mutation check and unit tests cover the rules.
 - The owner check requires a letter or digit. It does not check that the owner is a real team.

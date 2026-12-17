@@ -1,6 +1,9 @@
 """conftest test, plus one rule: zero evaluated policy tests is a failure.
 
 usage: gate.py POLICY_DIR FILE [--json]
+       gate.py --selftest
+--selftest runs the gate on one planted-pass and one planted-fail fixture and prints
+`SELFTEST: GREEN 2/2` (exit 0) or `SELFTEST: RED n/2` (exit 1).
 An empty top-level array holds no documents, so conftest runs nothing and exits 0.
 This wrapper exits 1 with `GATE FAIL: zero policy tests evaluated` in that case,
 and in any case where conftest exits 0 but its JSON cannot be read.
@@ -69,7 +72,24 @@ def duplicate_key(path):
     return None
 
 
+def selftest():
+    here = os.path.dirname(os.path.abspath(__file__))
+    policy = os.path.join(here, "policy")
+    cases = [("fixtures/good/bucket-ok.yaml", 0), ("fixtures/bad/bucket-public.yaml", 1)]
+    ok = 0
+    for rel, want in cases:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), policy, os.path.join(here, rel)],
+                           capture_output=True, text=True)
+        hit = r.returncode == want
+        ok += hit
+        print(f"{'PASS' if hit else 'FAIL'} {rel} exit={r.returncode} want={want}")
+    print(f"SELFTEST: {'GREEN' if ok == len(cases) else 'RED'} {ok}/{len(cases)}")
+    return 0 if ok == len(cases) else 1
+
+
 def main(argv):
+    if argv == ["--selftest"]:
+        return selftest()
     as_json = "--json" in argv
     args = [a for a in argv if a != "--json"]
     if len(args) != 2:
