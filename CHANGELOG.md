@@ -9,6 +9,7 @@
 - docs: first-screen if/then block, control map with OSCAL file, plainer README prose
 
 ## Unreleased
+- feat: gate.py --report-only (runs every check, prints would-block line, exits 0); selftest 3/3; docs/control-map.md framework area map (2026-12-17)
 - feat: gate.py --selftest (one planted pass, one planted fail), README top with CI badge, run command and Limitations line (2026-12-17)
 - fix: gate.py rejects a repeated key in JSON and YAML before conftest runs (2026-12-15)
 - docs: first screen shows the gate holding planted cases (2026-12-15)

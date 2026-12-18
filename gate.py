@@ -1,9 +1,12 @@
 """conftest test, plus one rule: zero evaluated policy tests is a failure.
 
-usage: gate.py POLICY_DIR FILE [--json]
+usage: gate.py [--report-only] POLICY_DIR FILE [--json]
        gate.py --selftest
---selftest runs the gate on one planted-pass and one planted-fail fixture and prints
-`SELFTEST: GREEN 2/2` (exit 0) or `SELFTEST: RED n/2` (exit 1).
+--report-only runs every check and prints the same findings, then exits 0. When the gate
+would have failed it also prints `GATE: REPORT-ONLY, would block` on stdout.
+--selftest runs the gate on one planted-pass and one planted-fail fixture, then the
+planted-fail fixture again with --report-only, and prints
+`SELFTEST: GREEN 3/3` (exit 0) or `SELFTEST: RED n/3` (exit 1).
 An empty top-level array holds no documents, so conftest runs nothing and exits 0.
 This wrapper exits 1 with `GATE FAIL: zero policy tests evaluated` in that case,
 and in any case where conftest exits 0 but its JSON cannot be read.
@@ -23,6 +26,7 @@ try:
 except ImportError:
     yaml = None
 
+WOULD_BLOCK = "GATE: REPORT-ONLY, would block"
 CONFTEST = shutil.which("conftest") or "/opt/homebrew/bin/conftest"
 
 
@@ -75,14 +79,17 @@ def duplicate_key(path):
 def selftest():
     here = os.path.dirname(os.path.abspath(__file__))
     policy = os.path.join(here, "policy")
-    cases = [("fixtures/good/bucket-ok.yaml", 0), ("fixtures/bad/bucket-public.yaml", 1)]
+    cases = [("fixtures/good/bucket-ok.yaml", 0, []), ("fixtures/bad/bucket-public.yaml", 1, []),
+             ("fixtures/bad/bucket-public.yaml", 0, ["--report-only"])]
     ok = 0
-    for rel, want in cases:
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), policy, os.path.join(here, rel)],
+    for rel, want, flags in cases:
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), *flags, policy, os.path.join(here, rel)],
                            capture_output=True, text=True)
         hit = r.returncode == want
+        if flags:
+            hit = hit and WOULD_BLOCK in r.stdout
         ok += hit
-        print(f"{'PASS' if hit else 'FAIL'} {rel} exit={r.returncode} want={want}")
+        print(f"{'PASS' if hit else 'FAIL'} {rel} {' '.join(flags)} exit={r.returncode} want={want}")
     print(f"SELFTEST: {'GREEN' if ok == len(cases) else 'RED'} {ok}/{len(cases)}")
     return 0 if ok == len(cases) else 1
 
@@ -90,6 +97,18 @@ def selftest():
 def main(argv):
     if argv == ["--selftest"]:
         return selftest()
+    if "--report-only" in argv:
+        rc = gate([a for a in argv if a != "--report-only"])
+        if rc == 2:  # usage error, nothing was checked
+            return 2
+        if rc != 0:
+            sys.stdout.write(WOULD_BLOCK + "\n")
+            sys.stdout.flush()
+        return 0
+    return gate(argv)
+
+
+def gate(argv):
     as_json = "--json" in argv
     args = [a for a in argv if a != "--json"]
     if len(args) != 2:

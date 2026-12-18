@@ -2,11 +2,13 @@
 
 [![CI](https://github.com/mpuodziukas-labs/policy-as-code-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/mpuodziukas-labs/policy-as-code-gate/actions/workflows/ci.yml)
 
-Check the gate against one planted-pass and one planted-fail fixture (needs `conftest` on PATH):
+Check the gate against a planted-pass fixture, a planted-fail fixture and the planted-fail fixture in report-only mode (needs `conftest` on PATH):
 
 ```
 python3 gate.py --selftest
 ```
+
+Usage: `python3 gate.py [--report-only] policy FILE`. `--report-only` runs every check, prints the same findings plus `GATE: REPORT-ONLY, would block` when the gate would fail, and exits 0. Start a new gate in report-only, then switch to blocking after the owning team agrees the threshold.
 
 Built with AI coding agents that I directed. I set the design and reviewed every change.
 
@@ -34,6 +36,7 @@ Exit 1 here is the gate holding this repo's own planted cases. It does not grade
 Read this as:
 
 - Engineer: [control table](docs/control-table.md), every command is a make target.
+- Framework reader: [control map](docs/control-map.md), which framework areas each check supports evidence for. Not a compliance claim.
 - Analyst: [risk brief](docs/risk-brief.md), what is and is not detected, with output.
 - Auditor: [decision memo](docs/decision-memo.md), one page: decision, owner role, threshold, action, evidence.
 
@@ -155,5 +158,5 @@ Decision records are in [docs/decisions](docs/decisions/).
 - A file whose top level is an empty array holds no documents; plain `conftest test` exits 0 with no verdict. Run files through `gate.py`, which fails that case. Plain `conftest test` on its own still passes it.
 - The mutation check applies twenty hand-picked changes. It shows the suite notices those changes, not that every possible change is covered.
 - A JSON or YAML file that repeats a key (`public_access: true` then `public_access: false`) is resolved by the parser, last value wins, before any policy runs. `gate.py` rejects it; plain `conftest test` does not, and the YAML check needs PyYAML.
-- `gate.py --selftest` runs one passing and one failing fixture. It shows the wrapper still passes and denies those two cases, not that every rule works; the mutation check and unit tests cover the rules.
+- `gate.py --selftest` runs one passing and one failing fixture, then the failing one with `--report-only`. It shows the wrapper still passes, denies and reports those cases, not that every rule works; the mutation check and unit tests cover the rules.
 - The owner check requires a letter or digit. It does not check that the owner is a real team.
